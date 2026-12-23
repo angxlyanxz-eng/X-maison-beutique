@@ -570,7 +570,36 @@ th { background: var(--bg-soft); font-weight: 700; }
   animation: fadeSlideUp 0.25s var(--ease);
 }
 
+/* Tablets y pantallas medianas */
 @media (max-width: 900px) {
-  .shop-layout { grid-template-columns: 1fr; }
-  .cart-panel { position: static; }
+  .shop-layout {
+    grid-template-columns: 1fr;
+  }
+  .cart-panel {
+    position: static;
+  }
+}
+
+/* Teléfonos */
+@media (max-width: 600px) {
+  .container {
+    padding: 0 14px;
+  }
+  .nav {
+    justify-content: center;
+  }
+  .tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card img {
+    height: 170px;
+  }
+  .search-box {
+    width: 100%;
+  }
 }
