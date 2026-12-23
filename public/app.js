@@ -20,7 +20,7 @@ import {
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
 
-// 1) WHATSAPP DE LA TIENDA (código de país + número, sin + ni espacios)
+// 1) WHATSAPP DE LA TIENDA (Honduras +504)
 const WHATSAPP_PHONE = '50493832579';
 
 // 2) SOLO ESTOS DOS CORREOS TIENEN ACCESO AL PANEL ADMIN
@@ -29,14 +29,14 @@ const ALLOWED_ADMINS = [
   'genesisduarte727@gmail.com'
 ];
 
-// 3) CONFIGURACIÓN DE FIREBASE
+// 3) CONFIGURACIÓN DE FIREBASE (X.MAISON BEUTIQUE)
 const firebaseConfig = {
-  apiKey: 'TU_API_KEY',
-  authDomain: 'TU_PROYECTO.firebaseapp.com',
-  projectId: 'TU_PROYECTO',
-  storageBucket: 'TU_PROYECTO.firebasestorage.app',
-  messagingSenderId: 'TU_SENDER_ID',
-  appId: 'TU_APP_ID'
+  apiKey: 'AIzaSyDySXsP-DxTDWxbIjb1xRdu-nN-9oMi8Q8',
+  authDomain: 'x-maison-beutique.firebaseapp.com',
+  projectId: 'x-maison-beutique',
+  storageBucket: 'x-maison-beutique.firebasestorage.app',
+  messagingSenderId: '1037630111843',
+  appId: '1:1037630111843:web:87961c36b2aa56f078f856'
 };
 
 const isConfigured =
@@ -529,16 +529,16 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
       .join('\n');
 
     const wspMessage = [
-      `🎀 *Nuevo Pedido - X.MAISON BEUTIQUE*`,
+      '🎀 *Nuevo Pedido - X.MAISON BEUTIQUE*',
       `Pedido: #${orderId.slice(0, 6)}`,
       `Cliente: ${cliente}`,
       `Tel: ${telefono}`,
       `Dirección: ${direccion}`,
       `Pago: ${metodoPago}${referencia ? ` (Ref: ${referencia})` : ''}`,
-      ``,
-      `*Prendas:*`,
+      '',
+      '*Prendas:*',
       itemsText,
-      ``,
+      '',
       `*Total: L ${total.toFixed(2)}*`
     ].join('\n');
 
