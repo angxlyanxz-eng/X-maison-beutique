@@ -29,7 +29,10 @@ const ALLOWED_ADMINS = [
   'genesisduarte727@gmail.com'
 ];
 
-// 3) CONFIGURACIÓN DE FIREBASE (X.MAISON BEUTIQUE)
+// 3) ACCESO OCULTO AL PANEL ADMIN
+const ADMIN_HASH = '#xmaison-staff';
+
+// 4) CONFIGURACIÓN DE FIREBASE (X.MAISON BEUTIQUE)
 const firebaseConfig = {
   apiKey: 'AIzaSyDySXsP-DxTDWxbIjb1xRdu-nN-9oMi8Q8',
   authDomain: 'x-maison-beutique.firebaseapp.com',
@@ -51,6 +54,7 @@ const DEFAULT_IMG =
 let db = null;
 let auth = null;
 let isAdmin = false;
+let adminRevealed = false;
 let unsubOrders = null;
 
 let productsCache = [];
@@ -107,7 +111,7 @@ document.getElementById('cart-toggle').addEventListener('click', () => {
   document.getElementById('cart-panel').scrollIntoView({ behavior: 'smooth' });
 });
 
-// Modal Admin
+// Modal Admin + acceso oculto
 const loginModal = document.getElementById('login-modal');
 function openLoginModal() {
   document.getElementById('login-msg').textContent = '';
@@ -116,6 +120,43 @@ function openLoginModal() {
 function closeLoginModal() {
   loginModal.classList.add('hidden');
 }
+
+function revealAdminLogin() {
+  adminRevealed = true;
+  syncAdminUI();
+  openLoginModal();
+}
+
+function checkAdminHash() {
+  if (window.location.hash === ADMIN_HASH) {
+    revealAdminLogin();
+  }
+}
+
+let brandClicks = 0;
+let brandClickTimer = null;
+
+document.querySelector('.brand')?.addEventListener('click', () => {
+  brandClicks += 1;
+  clearTimeout(brandClickTimer);
+  brandClickTimer = setTimeout(() => {
+    brandClicks = 0;
+  }, 1500);
+
+  if (brandClicks >= 5) {
+    brandClicks = 0;
+    revealAdminLogin();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+    e.preventDefault();
+    revealAdminLogin();
+  }
+});
+
+window.addEventListener('hashchange', checkAdminHash);
 
 document.getElementById('admin-login-btn').addEventListener('click', openLoginModal);
 document.getElementById('close-login-modal').addEventListener('click', closeLoginModal);
@@ -154,6 +195,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
 
 document.getElementById('admin-logout-btn').addEventListener('click', async () => {
   if (!auth) return;
+  adminRevealed = false;
   await signOut(auth);
   showToast('Sesión cerrada');
 });
@@ -162,7 +204,11 @@ function syncAdminUI() {
   document.querySelectorAll('.admin-only').forEach((el) => {
     el.classList.toggle('hidden', !isAdmin);
   });
-  document.getElementById('admin-login-btn').classList.toggle('hidden', isAdmin);
+
+  const loginBtn = document.getElementById('admin-login-btn');
+  const shouldShowLogin = !isAdmin && (adminRevealed || window.location.hash === ADMIN_HASH);
+  loginBtn.classList.toggle('hidden', !shouldShowLogin);
+
   document.getElementById('admin-logout-btn').classList.toggle('hidden', !isAdmin);
 
   const activeView = document.querySelector('.view.active')?.id;
@@ -560,3 +606,4 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
 });
 
 renderCart();
+checkAdminHash();
