@@ -114,6 +114,14 @@
         <input type="number" step="0.01" min="1" id="p_precio" placeholder="Precio (L)" required />
         <input type="number" min="0" id="p_stock" placeholder="Stock" required />
         <input type="url" id="p_imagen" placeholder="URL de imagen (opcional)" />
+        <label class="file-upload-btn" for="p_imagen_file">
+          Subir foto
+          <input type="file" id="p_imagen_file" accept="image/*" hidden />
+        </label>
+        <div id="p_imagen_preview_wrap" class="img-preview-wrap hidden">
+          <img id="p_imagen_preview" alt="Vista previa" />
+          <button type="button" id="p_imagen_clear" class="link-btn">Quitar foto</button>
+        </div>
         <button type="submit" class="btn-secondary">Guardar Prenda</button>
       </form>
       <p id="product-msg" class="msg" aria-live="polite"></p>

@@ -62,6 +62,7 @@ let ordersCache = [];
 let currentCategory = 'Todas';
 let searchTerm = '';
 let cart = JSON.parse(localStorage.getItem('xmaison_cart') || '[]');
+let uploadedImageDataUrl = '';
 
 function isAllowedAdminEmail(email) {
   return ALLOWED_ADMINS.includes(String(email || '').trim().toLowerCase());
@@ -70,6 +71,7 @@ function isAllowedAdminEmail(email) {
 function sanitizeImageUrl(url) {
   const raw = String(url || '').trim();
   if (!raw) return DEFAULT_IMG;
+  if (raw.startsWith('data:image/')) return raw;
   try {
     const parsed = new URL(raw);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:'
@@ -163,6 +165,13 @@ brandTrigger?.addEventListener('click', () => {
   if (brandClicks >= 5) {
     brandClicks = 0;
     revealAdminLogin();
+  }
+});
+
+brandTrigger?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    brandTrigger.click();
   }
 });
 
@@ -510,6 +519,54 @@ if (isConfigured) {
   renderProducts();
 }
 
+// Subida de foto desde archivos (comprimida para Firestore Spark)
+const imgFileInput = document.getElementById('p_imagen_file');
+const imgPreviewWrap = document.getElementById('p_imagen_preview_wrap');
+const imgPreview = document.getElementById('p_imagen_preview');
+const imgClearBtn = document.getElementById('p_imagen_clear');
+
+function compressImageToDataUrl(file, maxWidth = 800, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Archivo de imagen no válido.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+imgFileInput?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    uploadedImageDataUrl = await compressImageToDataUrl(file);
+    imgPreview.src = uploadedImageDataUrl;
+    imgPreviewWrap.classList.remove('hidden');
+  } catch (err) {
+    uploadedImageDataUrl = '';
+    showToast(err.message);
+  }
+});
+
+imgClearBtn?.addEventListener('click', () => {
+  uploadedImageDataUrl = '';
+  imgFileInput.value = '';
+  imgPreview.src = '';
+  imgPreviewWrap.classList.add('hidden');
+});
+
 // Inventario Admin
 document.getElementById('add-product-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -523,9 +580,14 @@ document.getElementById('add-product-form').addEventListener('submit', async (e)
       talla: document.getElementById('p_talla').value.trim(),
       precio: Number(document.getElementById('p_precio').value),
       stock: Number(document.getElementById('p_stock').value),
-      imagen_url: sanitizeImageUrl(document.getElementById('p_imagen').value)
+      imagen_url: sanitizeImageUrl(
+        uploadedImageDataUrl || document.getElementById('p_imagen').value
+      )
     });
     e.target.reset();
+    uploadedImageDataUrl = '';
+    imgPreview.src = '';
+    imgPreviewWrap.classList.add('hidden');
     msg.style.color = '#2f855a';
     msg.textContent = 'Prenda guardada en Firestore.';
   } catch (err) {
