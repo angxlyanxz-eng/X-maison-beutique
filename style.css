@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Quicksand:wght@500;600;700&display=swap');
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -33,6 +35,7 @@ body {
   color: var(--dark);
   font-family: 'Quicksand', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 .container {
@@ -43,6 +46,11 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pink-primary);
+  outline-offset: 2px;
 }
 
 @keyframes fadeSlideUp {
@@ -96,6 +104,8 @@ body {
   gap: 8px;
   cursor: pointer;
   user-select: none;
+  background: transparent;
+  border: none;
 }
 
 .brand::before {
@@ -304,6 +314,10 @@ body {
   flex: 1;
 }
 
+.card-body button {
+  margin-top: auto;
+}
+
 .meta {
   font-size: 0.82rem;
   color: var(--muted);
@@ -386,8 +400,6 @@ body {
   font-size: 0.85rem;
 }
 
-.card button { margin-top: auto; }
-
 .cart-panel {
   background: var(--card);
   border: 1.5px solid var(--border);
@@ -407,7 +419,9 @@ body {
   border-bottom: 1px dashed var(--pink-pastel);
 }
 
-.cart-head h2, .panel-card h2, .modal-head h3 {
+.cart-head h2,
+.panel-card h2,
+.modal-head h3 {
   font-family: 'Playfair Display', Georgia, serif;
 }
 
@@ -450,7 +464,8 @@ body {
 
 .checkout-form { display: flex; flex-direction: column; gap: 10px; }
 
-input, select {
+input,
+select {
   width: 100%;
   padding: 10px 14px;
   border: 1.5px solid var(--border);
@@ -464,11 +479,15 @@ input, select {
   transition: border-color 0.2s ease;
 }
 
-input:focus, select:focus { border-color: var(--pink-primary); }
+input:focus,
+select:focus {
+  border-color: var(--pink-primary);
+}
 
 .msg {
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
   min-height: 18px;
   text-align: center;
 }
@@ -570,7 +589,6 @@ th { background: var(--bg-soft); font-weight: 700; }
   animation: fadeSlideUp 0.25s var(--ease);
 }
 
-/* Tablets y pantallas medianas */
 @media (max-width: 900px) {
   .shop-layout {
     grid-template-columns: 1fr;
@@ -580,7 +598,6 @@ th { background: var(--bg-soft); font-weight: 700; }
   }
 }
 
-/* Teléfonos */
 @media (max-width: 600px) {
   .container {
     padding: 0 14px;

@@ -32,7 +32,7 @@ const ALLOWED_ADMINS = [
 // 3) ACCESO OCULTO AL PANEL ADMIN
 const ADMIN_HASH = '#xmaison-staff';
 
-// 4) CONFIGURACIÓN DE FIREBASE (X.MAISON BEUTIQUE)
+// 4) CONFIGURACIÓN DE FIREBASE (X.MAISON BOUTIQUE)
 const firebaseConfig = {
   apiKey: 'AIzaSyDySXsP-DxTDWxbIjb1xRdu-nN-9oMi8Q8',
   authDomain: 'x-maison-beutique.firebaseapp.com',
@@ -65,6 +65,19 @@ let cart = JSON.parse(localStorage.getItem('xmaison_cart') || '[]');
 
 function isAllowedAdminEmail(email) {
   return ALLOWED_ADMINS.includes(String(email || '').trim().toLowerCase());
+}
+
+function sanitizeImageUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return DEFAULT_IMG;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+      ? parsed.href
+      : DEFAULT_IMG;
+  } catch {
+    return DEFAULT_IMG;
+  }
 }
 
 function showToast(text) {
@@ -100,10 +113,13 @@ function switchView(viewName) {
   document.querySelectorAll('.view').forEach((v) => {
     v.classList.toggle('active', v.id === `view-${viewName}`);
   });
+  if (viewName === 'inventario') renderInventory();
+  if (viewName === 'pedidos') renderOrders();
 }
 
 document.getElementById('main-tabs').addEventListener('click', (e) => {
-  if (e.target.tagName === 'BUTTON') switchView(e.target.dataset.view);
+  const btn = e.target.closest('button[data-view]');
+  if (btn) switchView(btn.dataset.view);
 });
 
 document.getElementById('cart-toggle').addEventListener('click', () => {
@@ -136,7 +152,8 @@ function checkAdminHash() {
 let brandClicks = 0;
 let brandClickTimer = null;
 
-document.querySelector('.brand')?.addEventListener('click', () => {
+const brandTrigger = document.querySelector('.brand');
+brandTrigger?.addEventListener('click', () => {
   brandClicks += 1;
   clearTimeout(brandClickTimer);
   brandClickTimer = setTimeout(() => {
@@ -187,7 +204,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     closeLoginModal();
     showToast('Bienvenida al panel admin 🎀');
     switchView('inventario');
-  } catch (err) {
+  } catch {
     msg.style.color = '#c53030';
     msg.textContent = 'Correo o contraseña incorrectos.';
   }
@@ -219,10 +236,11 @@ function syncAdminUI() {
 
 // Filtros y búsqueda
 document.getElementById('category-filters').addEventListener('click', (e) => {
-  if (e.target.tagName !== 'BUTTON') return;
+  const btn = e.target.closest('button[data-cat]');
+  if (!btn) return;
   document.querySelectorAll('#category-filters button').forEach((b) => b.classList.remove('active'));
-  e.target.classList.add('active');
-  currentCategory = e.target.dataset.cat;
+  btn.classList.add('active');
+  currentCategory = btn.dataset.cat;
   renderProducts();
 });
 
@@ -257,12 +275,12 @@ function renderProducts() {
     const stockText = stock <= 0 ? 'Agotado' : `Stock: ${stock}`;
     return `
       <article class="card" style="animation-delay:${Math.min(idx * 45, 270)}ms">
-        <img src="${escapeHtml(p.imagen_url || DEFAULT_IMG)}" alt="${escapeHtml(p.nombre)}" />
+        <img src="${escapeHtml(sanitizeImageUrl(p.imagen_url))}" alt="${escapeHtml(p.nombre)}" loading="lazy" />
         <div class="card-body">
           <div class="meta">${escapeHtml(p.categoria)} · Talla ${escapeHtml(p.talla)} · <span class="${stockClass}">${stockText}</span></div>
           <h3>${escapeHtml(p.nombre)}</h3>
           <div class="price">L ${Number(p.precio || 0).toFixed(2)}</div>
-          <button class="btn-primary add-btn" data-id="${p.id}" ${stock <= 0 ? 'disabled' : ''}>
+          <button class="btn-primary add-btn" data-id="${escapeHtml(p.id)}" ${stock <= 0 ? 'disabled' : ''}>
             ${stock <= 0 ? 'Sin stock' : 'Agregar al carrito'}
           </button>
         </div>
@@ -308,8 +326,8 @@ function renderInventory() {
       <td>${escapeHtml(p.categoria)}</td>
       <td>${escapeHtml(p.talla)}</td>
       <td>L ${Number(p.precio || 0).toFixed(2)}</td>
-      <td><input class="stock-input" type="number" min="0" value="${Number(p.stock || 0)}" data-stock-id="${p.id}" /></td>
-      <td><button class="btn-danger del-btn" data-id="${p.id}">Eliminar</button></td>
+      <td><input class="stock-input" type="number" min="0" value="${Number(p.stock || 0)}" data-stock-id="${escapeHtml(p.id)}" /></td>
+      <td><button class="btn-danger del-btn" data-id="${escapeHtml(p.id)}">Eliminar</button></td>
     </tr>
   `).join('');
 
@@ -317,8 +335,12 @@ function renderInventory() {
     inp.addEventListener('change', async (e) => {
       if (!isAdmin) return openLoginModal();
       const newStock = Math.max(0, Number(e.target.value || 0));
-      await updateDoc(doc(db, 'productos', e.target.dataset.stockId), { stock: newStock });
-      showToast('Stock actualizado');
+      try {
+        await updateDoc(doc(db, 'productos', e.target.dataset.stockId), { stock: newStock });
+        showToast('Stock actualizado');
+      } catch (err) {
+        showToast(err.message || 'Error al actualizar stock');
+      }
     });
   });
 
@@ -326,11 +348,15 @@ function renderInventory() {
     btn.addEventListener('click', async () => {
       if (!isAdmin) return openLoginModal();
       if (!confirm('¿Eliminar esta prenda?')) return;
-      await deleteDoc(doc(db, 'productos', btn.dataset.id));
-      cart = cart.filter((i) => i.id !== btn.dataset.id);
-      saveCart();
-      renderCart();
-      showToast('Prenda eliminada');
+      try {
+        await deleteDoc(doc(db, 'productos', btn.dataset.id));
+        cart = cart.filter((i) => i.id !== btn.dataset.id);
+        saveCart();
+        renderCart();
+        showToast('Prenda eliminada');
+      } catch (err) {
+        showToast(err.message || 'Error al eliminar prenda');
+      }
     });
   });
 }
@@ -352,12 +378,12 @@ function renderCart() {
     <div class="cart-item">
       <div>
         <strong>${escapeHtml(i.nombre)}</strong><br />
-        <span class="meta">Talla ${escapeHtml(i.talla || '-')} · L ${i.precio.toFixed(2)}</span>
+        <span class="meta">Talla ${escapeHtml(i.talla || '-')} · L ${Number(i.precio).toFixed(2)}</span>
       </div>
       <div class="qty-controls">
-        <button class="qty-btn" data-act="dec" data-id="${i.id}">-</button>
+        <button class="qty-btn" type="button" data-act="dec" data-id="${escapeHtml(i.id)}">-</button>
         <span>${i.cantidad}</span>
-        <button class="qty-btn" data-act="inc" data-id="${i.id}">+</button>
+        <button class="qty-btn" type="button" data-act="inc" data-id="${escapeHtml(i.id)}">+</button>
       </div>
     </div>
   `).join('');
@@ -408,7 +434,7 @@ function renderOrders() {
         <td>${escapeHtml(o.metodo_pago)}</td>
         <td><strong>L ${Number(o.total || 0).toFixed(2)}</strong></td>
         <td>
-          <select data-order-id="${o.id}" class="order-status">
+          <select data-order-id="${escapeHtml(o.id)}" class="order-status">
             ${['Pendiente', 'Confirmado', 'Enviado', 'Cancelado'].map((st) =>
               `<option value="${st}" ${o.estado === st ? 'selected' : ''}>${st}</option>`
             ).join('')}
@@ -421,8 +447,12 @@ function renderOrders() {
   body.querySelectorAll('.order-status').forEach((sel) => {
     sel.addEventListener('change', async (e) => {
       if (!isAdmin) return openLoginModal();
-      await updateDoc(doc(db, 'pedidos', e.target.dataset.orderId), { estado: e.target.value });
-      showToast('Estado actualizado');
+      try {
+        await updateDoc(doc(db, 'pedidos', e.target.dataset.orderId), { estado: e.target.value });
+        showToast('Estado actualizado');
+      } catch (err) {
+        showToast(err.message || 'Error al actualizar estado');
+      }
     });
   });
 }
@@ -432,11 +462,15 @@ if (isConfigured) {
   db = getFirestore(app);
   auth = getAuth(app);
 
-  onSnapshot(query(collection(db, 'productos'), orderBy('nombre')), (snap) => {
-    productsCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderProducts();
-    renderInventory();
-  });
+  onSnapshot(
+    query(collection(db, 'productos'), orderBy('nombre')),
+    (snap) => {
+      productsCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderProducts();
+      renderInventory();
+    },
+    () => showToast('No se pudo cargar el catálogo')
+  );
 
   onAuthStateChanged(auth, async (user) => {
     const authorized = Boolean(user && isAllowedAdminEmail(user.email));
@@ -459,10 +493,14 @@ if (isConfigured) {
 
     if (isAdmin) {
       renderInventory();
-      unsubOrders = onSnapshot(query(collection(db, 'pedidos'), orderBy('creado_en', 'desc')), (snap) => {
-        ordersCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderOrders();
-      });
+      unsubOrders = onSnapshot(
+        query(collection(db, 'pedidos'), orderBy('creado_en', 'desc')),
+        (snap) => {
+          ordersCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderOrders();
+        },
+        () => showToast('No se pudieron cargar los pedidos')
+      );
     } else {
       ordersCache = [];
       document.getElementById('pending-count').textContent = '0';
@@ -485,7 +523,7 @@ document.getElementById('add-product-form').addEventListener('submit', async (e)
       talla: document.getElementById('p_talla').value.trim(),
       precio: Number(document.getElementById('p_precio').value),
       stock: Number(document.getElementById('p_stock').value),
-      imagen_url: document.getElementById('p_imagen').value.trim() || DEFAULT_IMG
+      imagen_url: sanitizeImageUrl(document.getElementById('p_imagen').value)
     });
     e.target.reset();
     msg.style.color = '#2f855a';
@@ -529,6 +567,12 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
   const direccion = document.getElementById('direccion').value.trim();
   const metodoPago = document.getElementById('metodo_pago').value;
   const referencia = document.getElementById('referencia_pago').value.trim();
+
+  if (metodoPago === 'Transferencia' && !referencia) {
+    msg.style.color = '#c53030';
+    msg.textContent = 'Ingresa el número de referencia para transferencia.';
+    return;
+  }
 
   btn.disabled = true;
   msg.style.color = '#7a626b';
@@ -575,7 +619,7 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
       .join('\n');
 
     const wspMessage = [
-      '🎀 *Nuevo Pedido - X.MAISON BEUTIQUE*',
+      '🎀 *Nuevo Pedido - X.MAISON BOUTIQUE*',
       `Pedido: #${orderId.slice(0, 6)}`,
       `Cliente: ${cliente}`,
       `Tel: ${telefono}`,

@@ -3,18 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>X.MAISON BEUTIQUE | Tienda Online</title>
+  <title>X.MAISON BOUTIQUE | Tienda Online</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container nav">
-      <div class="brand">X.MAISON <span>BEUTIQUE</span></div>
+      <button
+        id="brand-secret-trigger"
+        class="brand"
+        type="button"
+        aria-label="X.MAISON BOUTIQUE"
+      >
+        X.MAISON <span>BOUTIQUE</span>
+      </button>
 
-      <nav class="tabs" id="main-tabs">
-        <button data-view="tienda" class="active">Tienda</button>
-        <button data-view="inventario" class="admin-only hidden">Inventario</button>
-        <button data-view="pedidos" class="admin-only hidden">
+      <nav class="tabs" id="main-tabs" aria-label="Navegación principal">
+        <button data-view="tienda" class="active" type="button">Tienda</button>
+        <button data-view="inventario" class="admin-only hidden" type="button">Inventario</button>
+        <button data-view="pedidos" class="admin-only hidden" type="button">
           Pedidos (<span id="pending-count">0</span>)
         </button>
       </nav>
@@ -30,18 +37,18 @@
   </header>
 
   <div id="config-banner" class="banner-warning hidden">
-    Pega tu <strong>firebaseConfig</strong> en <code>public/app.js</code> para conectar con Firestore.
+    Pega tu <strong>firebaseConfig</strong> en <code>app.js</code> para conectar con Firestore.
   </div>
 
   <!-- VISTA: TIENDA -->
   <main id="view-tienda" class="container view active">
     <div class="toolbar">
       <div class="filters" id="category-filters">
-        <button data-cat="Todas" class="active">Todas</button>
-        <button data-cat="Camisetas">Camisetas</button>
-        <button data-cat="Pantalones">Pantalones</button>
-        <button data-cat="Chaquetas">Chaquetas</button>
-        <button data-cat="Accesorios">Accesorios</button>
+        <button data-cat="Todas" class="active" type="button">Todas</button>
+        <button data-cat="Camisetas" type="button">Camisetas</button>
+        <button data-cat="Pantalones" type="button">Pantalones</button>
+        <button data-cat="Chaquetas" type="button">Chaquetas</button>
+        <button data-cat="Accesorios" type="button">Accesorios</button>
       </div>
       <input type="search" id="search-input" class="search-box" placeholder="Buscar prenda..." />
     </div>
@@ -51,7 +58,7 @@
         <div id="catalog-grid" class="grid"></div>
       </section>
 
-      <aside id="cart-panel" class="cart-panel">
+      <aside id="cart-panel" class="cart-panel" aria-label="Carrito de compras">
         <div class="cart-head">
           <h2>Tu Carrito</h2>
           <button id="clear-cart" class="link-btn" type="button">Vaciar</button>
@@ -68,15 +75,20 @@
           <input type="text" id="cliente_nombre" placeholder="Nombre completo" required />
           <input type="tel" id="cliente_telefono" placeholder="Teléfono / WhatsApp" required />
           <input type="text" id="direccion" placeholder="Dirección exacta de entrega" required />
-          <select id="metodo_pago">
+          <select id="metodo_pago" aria-label="Método de pago">
             <option value="Contra entrega">Pago contra entrega</option>
             <option value="Transferencia">Transferencia bancaria</option>
           </select>
-          <input type="text" id="referencia_pago" placeholder="N.º de referencia (si es transferencia)" />
+          <input
+            type="text"
+            id="referencia_pago"
+            placeholder="N.º de referencia (obligatorio si es transferencia)"
+          />
           <button type="submit" id="checkout-btn" class="btn-wsp">
             Pedir por WhatsApp
           </button>
-          <p id="checkout-msg" class="msg"></p>
+          <p class="msg">Envíos coordinados por WhatsApp · Cambios sujetos a disponibilidad.</p>
+          <p id="checkout-msg" class="msg" aria-live="polite"></p>
         </form>
       </aside>
     </div>
@@ -91,7 +103,7 @@
       </div>
       <form id="add-product-form" class="product-form">
         <input type="text" id="p_nombre" placeholder="Nombre de prenda" required />
-        <select id="p_categoria">
+        <select id="p_categoria" aria-label="Categoría">
           <option value="Camisetas">Camisetas</option>
           <option value="Pantalones">Pantalones</option>
           <option value="Chaquetas">Chaquetas</option>
@@ -103,7 +115,7 @@
         <input type="url" id="p_imagen" placeholder="URL de imagen (opcional)" />
         <button type="submit" class="btn-secondary">Guardar Prenda</button>
       </form>
-      <p id="product-msg" class="msg"></p>
+      <p id="product-msg" class="msg" aria-live="polite"></p>
     </div>
 
     <div class="panel-card">
@@ -150,22 +162,23 @@
   </section>
 
   <!-- MODAL LOGIN ADMIN -->
-  <div id="login-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="login-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>Acceso Admin</h3>
-        <button id="close-login-modal" class="icon-close" type="button">✕</button>
+        <h3 id="login-title">Acceso Admin</h3>
+        <button id="close-login-modal" class="icon-close" type="button" aria-label="Cerrar">✕</button>
       </div>
       <form id="login-form" class="checkout-form">
         <input type="email" id="admin_email" placeholder="Correo de administrador" required />
         <input type="password" id="admin_password" placeholder="Contraseña" required />
         <button type="submit" class="btn-primary">Entrar al Panel</button>
-        <p id="login-msg" class="msg"></p>
+        <p class="msg">Solo cuentas autorizadas en Firebase Authentication.</p>
+        <p id="login-msg" class="msg" aria-live="polite"></p>
       </form>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" aria-live="polite"></div>
 
   <script type="module" src="app.js"></script>
 </body>
