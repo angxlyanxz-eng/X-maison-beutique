@@ -21,7 +21,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
 
 // 1) WHATSAPP DE LA TIENDA (Honduras +504)
-const WHATSAPP_PHONE = '50493832579';
+const WHATSAPP_PHONE = '50492076176';
 
 // 2) SOLO ESTOS DOS CORREOS TIENEN ACCESO AL PANEL ADMIN
 const ALLOWED_ADMINS = [
