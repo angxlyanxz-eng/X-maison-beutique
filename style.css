@@ -128,16 +128,6 @@ body {
   color: var(--pink-primary);
 }
 
-.brand:focus {
-  outline: none;
-}
-
-.brand:focus-visible {
-  outline: 2px solid var(--pink-pastel);
-  outline-offset: 4px;
-  border-radius: 8px;
-}
-
 .tabs {
   display: flex;
   gap: 8px;
@@ -381,10 +371,6 @@ body {
   transform: translateY(-1px);
 }
 
-.btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
 .btn-primary:disabled {
   background: #e2cfd5;
   color: #8c767e;
@@ -454,7 +440,6 @@ body {
   padding: 10px 0;
   border-bottom: 1px solid var(--pink-light);
   font-size: 0.9rem;
-  animation: fadeSlideUp 0.25s var(--ease);
 }
 
 .qty-controls { display: flex; align-items: center; gap: 6px; }
@@ -544,11 +529,6 @@ body {
   text-decoration: none;
   font-weight: 700;
   font-size: 0.86rem;
-  transition: background 0.2s ease;
-}
-
-.wsp-fallback a:hover {
-  background: var(--wsp-hover);
 }
 
 .checkout-form { display: flex; flex-direction: column; gap: 10px; }
@@ -565,12 +545,6 @@ select {
   color: var(--dark);
   background: #fff;
   outline: none;
-  transition: border-color 0.2s ease;
-}
-
-input:focus,
-select:focus {
-  border-color: var(--pink-primary);
 }
 
 .file-upload-btn {
@@ -585,11 +559,6 @@ select:focus {
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s var(--ease);
-}
-
-.file-upload-btn:hover {
-  background: var(--pink-light);
 }
 
 .img-preview-wrap {
@@ -608,7 +577,6 @@ select:focus {
   height: 64px;
   object-fit: cover;
   border-radius: 10px;
-  border: 1px solid var(--pink-pastel);
 }
 
 .msg {
@@ -678,7 +646,6 @@ th { background: var(--bg-soft); font-weight: 700; }
   border: 2px solid var(--pink-pastel);
   border-radius: 22px;
   padding: 22px;
-  box-shadow: 0 20px 50px rgba(45, 31, 36, 0.25);
   animation: modalPop 0.28s var(--ease);
 }
 
