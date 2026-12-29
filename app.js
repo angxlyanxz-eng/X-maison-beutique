@@ -23,16 +23,20 @@ import {
 // 1) WHATSAPP DE LA TIENDA (Honduras +504)
 const WHATSAPP_PHONE = '50492076176';
 
-// 2) SOLO ESTOS DOS CORREOS TIENEN ACCESO AL PANEL ADMIN
+// 2) ENVÍO POR MÉTODO DE PAGO (L)
+const SHIPPING_CONTRA_ENTREGA = 50;
+const SHIPPING_TRANSFERENCIA = 0;
+
+// 3) SOLO ESTOS DOS CORREOS TIENEN ACCESO AL PANEL ADMIN
 const ALLOWED_ADMINS = [
   'angxlyanxz@gmail.com',
   'genesisduarte727@gmail.com'
 ];
 
-// 3) ACCESO OCULTO AL PANEL ADMIN
+// 4) ACCESO OCULTO AL PANEL ADMIN
 const ADMIN_HASH = '#xmaison-staff';
 
-// 4) CONFIGURACIÓN DE FIREBASE (X.MAISON BOUTIQUE)
+// 5) CONFIGURACIÓN DE FIREBASE (X.MAISON BOUTIQUE)
 const firebaseConfig = {
   apiKey: 'AIzaSyDySXsP-DxTDWxbIjb1xRdu-nN-9oMi8Q8',
   authDomain: 'x-maison-beutique.firebaseapp.com',
@@ -102,6 +106,25 @@ function escapeHtml(str) {
     '"': '&quot;',
     "'": '&#39;'
   })[m]);
+}
+
+function getShippingCost(methodPago = document.getElementById('metodo_pago')?.value) {
+  if (cart.length === 0) return 0;
+  return methodPago === 'Transferencia' ? SHIPPING_TRANSFERENCIA : SHIPPING_CONTRA_ENTREGA;
+}
+
+function updateShippingBanner() {
+  const methodPago = document.getElementById('metodo_pago')?.value;
+  const infoEl = document.getElementById('envio-info');
+  if (!infoEl) return;
+
+  if (methodPago === 'Transferencia') {
+    infoEl.className = 'shipping-info free';
+    infoEl.textContent = 'Envío GRATIS pagando por transferencia bancaria';
+  } else {
+    infoEl.className = 'shipping-info delivery';
+    infoEl.textContent = 'Envío: L 50.00 en pago contra entrega';
+  }
 }
 
 function switchView(viewName) {
@@ -372,11 +395,19 @@ function renderInventory() {
 
 function renderCart() {
   const container = document.getElementById('cart-items');
+  const methodPago = document.getElementById('metodo_pago')?.value || 'Contra entrega';
   const totalQty = cart.reduce((acc, i) => acc + i.cantidad, 0);
-  const totalPrice = cart.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
+  const subtotal = cart.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
+  const shipping = getShippingCost(methodPago);
+  const total = subtotal + shipping;
+
+  updateShippingBanner();
 
   document.getElementById('cart-count').textContent = totalQty;
-  document.getElementById('cart-total').textContent = totalPrice.toFixed(2);
+  document.getElementById('cart-subtotal').textContent = subtotal.toFixed(2);
+  document.getElementById('cart-shipping').textContent =
+    cart.length === 0 ? 'L 0.00' : shipping === 0 ? 'GRATIS' : `L ${shipping.toFixed(2)}`;
+  document.getElementById('cart-total').textContent = total.toFixed(2);
 
   if (cart.length === 0) {
     container.innerHTML = '<p class="meta">Tu carrito está vacío.</p>';
@@ -415,6 +446,10 @@ function renderCart() {
   });
 }
 
+document.getElementById('metodo_pago').addEventListener('change', () => {
+  renderCart();
+});
+
 document.getElementById('clear-cart').addEventListener('click', () => {
   cart = [];
   saveCart();
@@ -434,13 +469,14 @@ function renderOrders() {
 
   body.innerHTML = ordersCache.map((o) => {
     const resumen = (o.items || []).map((it) => `${it.cantidad}x ${escapeHtml(it.nombre)}`).join(', ');
+    const envioLabel = Number(o.envio || 0) === 0 ? 'Envío GRATIS' : `Envío L ${Number(o.envio).toFixed(2)}`;
     return `
       <tr>
         <td><strong>${escapeHtml(o.cliente_nombre)}</strong></td>
         <td>${escapeHtml(o.cliente_telefono)}</td>
         <td>${escapeHtml(o.direccion)}</td>
         <td class="meta">${resumen}</td>
-        <td>${escapeHtml(o.metodo_pago)}</td>
+        <td>${escapeHtml(o.metodo_pago)}<br /><span class="meta">${envioLabel}</span></td>
         <td><strong>L ${Number(o.total || 0).toFixed(2)}</strong></td>
         <td>
           <select data-order-id="${escapeHtml(o.id)}" class="order-status">
@@ -611,13 +647,16 @@ document.getElementById('seed-btn').addEventListener('click', async () => {
   showToast('4 prendas cargadas');
 });
 
-// Checkout + WhatsApp
+// Checkout + WhatsApp garantizado
 document.getElementById('checkout-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!db) return showToast('Configura Firebase primero');
 
   const msg = document.getElementById('checkout-msg');
   const btn = document.getElementById('checkout-btn');
+  const fallbackBox = document.getElementById('wsp-fallback');
+  const fallbackLink = document.getElementById('wsp-fallback-link');
+
   if (cart.length === 0) {
     msg.style.color = '#c53030';
     msg.textContent = 'Agrega al menos una prenda.';
@@ -628,22 +667,28 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
   const telefono = document.getElementById('cliente_telefono').value.trim();
   const direccion = document.getElementById('direccion').value.trim();
   const metodoPago = document.getElementById('metodo_pago').value;
-  const referencia = document.getElementById('referencia_pago').value.trim();
 
-  if (metodoPago === 'Transferencia' && !referencia) {
+  if (!cliente || !telefono || !direccion) {
     msg.style.color = '#c53030';
-    msg.textContent = 'Ingresa el número de referencia para transferencia.';
+    msg.textContent = 'Completa nombre, teléfono y dirección.';
     return;
   }
+
+  const cartSnapshot = cart.map((i) => ({ ...i }));
+  const shippingCost = metodoPago === 'Transferencia' ? SHIPPING_TRANSFERENCIA : SHIPPING_CONTRA_ENTREGA;
+
+  // Abrir ventana en el mismo instante del clic para evitar bloqueo de pop-ups
+  const wspWindow = window.open('', '_blank');
 
   btn.disabled = true;
   msg.style.color = '#7a626b';
   msg.textContent = 'Registrando pedido...';
+  fallbackBox?.classList.add('hidden');
 
   try {
-    const { orderId, total } = await runTransaction(db, async (tx) => {
+    const { orderId, subtotal, envio, total } = await runTransaction(db, async (tx) => {
       let sum = 0;
-      const refs = cart.map((item) => ({ item, ref: doc(db, 'productos', item.id) }));
+      const refs = cartSnapshot.map((item) => ({ item, ref: doc(db, 'productos', item.id) }));
       const snaps = await Promise.all(refs.map((r) => tx.get(r.ref)));
 
       snaps.forEach((snap, idx) => {
@@ -660,25 +705,29 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
         tx.update(refs[idx].ref, { stock: stockActual - refs[idx].item.cantidad });
       });
 
+      const finalTotal = sum + shippingCost;
       const pedidoRef = doc(collection(db, 'pedidos'));
       tx.set(pedidoRef, {
         cliente_nombre: cliente,
         cliente_telefono: telefono,
         direccion,
         metodo_pago: metodoPago,
-        referencia_pago: referencia,
-        items: cart,
-        total: sum,
+        items: cartSnapshot,
+        subtotal: sum,
+        envio: shippingCost,
+        total: finalTotal,
         estado: 'Pendiente',
         creado_en: serverTimestamp()
       });
 
-      return { orderId: pedidoRef.id, total: sum };
+      return { orderId: pedidoRef.id, subtotal: sum, envio: shippingCost, total: finalTotal };
     });
 
-    const itemsText = cart
+    const itemsText = cartSnapshot
       .map((i) => `• ${i.cantidad}x ${i.nombre} (Talla ${i.talla || '-'}) - L ${(i.precio * i.cantidad).toFixed(2)}`)
       .join('\n');
+
+    const envioText = envio === 0 ? 'GRATIS' : `L ${envio.toFixed(2)}`;
 
     const wspMessage = [
       '🎀 *Nuevo Pedido - X.MAISON BOUTIQUE*',
@@ -686,24 +735,45 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
       `Cliente: ${cliente}`,
       `Tel: ${telefono}`,
       `Dirección: ${direccion}`,
-      `Pago: ${metodoPago}${referencia ? ` (Ref: ${referencia})` : ''}`,
+      `Pago: ${metodoPago}`,
       '',
       '*Prendas:*',
       itemsText,
       '',
+      `Subtotal: L ${subtotal.toFixed(2)}`,
+      `Envío: ${envioText}`,
       `*Total: L ${total.toFixed(2)}*`
     ].join('\n');
 
     const wspUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(wspMessage)}`;
-    window.open(wspUrl, '_blank', 'noopener,noreferrer');
+
+    if (fallbackLink && fallbackBox) {
+      fallbackLink.href = wspUrl;
+      fallbackBox.classList.remove('hidden');
+    }
+
+    if (wspWindow && !wspWindow.closed) {
+      try {
+        wspWindow.opener = null;
+        wspWindow.location.replace(wspUrl);
+      } catch {
+        window.location.href = wspUrl;
+      }
+    } else {
+      window.location.href = wspUrl;
+    }
 
     msg.style.color = '#2f855a';
-    msg.textContent = `Pedido #${orderId.slice(0, 6)} listo y enviado a WhatsApp.`;
+    msg.textContent = `Pedido #${orderId.slice(0, 6)} listo. Si no abrió WhatsApp, usa el botón verde de arriba.`;
     cart = [];
     saveCart();
     renderCart();
     e.target.reset();
+    updateShippingBanner();
   } catch (err) {
+    if (wspWindow && !wspWindow.closed) {
+      try { wspWindow.close(); } catch {}
+    }
     msg.style.color = '#c53030';
     msg.textContent = err.message || 'No se pudo procesar el pedido.';
   } finally {

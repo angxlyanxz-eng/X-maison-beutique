@@ -67,9 +67,19 @@
 
         <div id="cart-items" class="cart-items"></div>
 
-        <div class="cart-summary">
-          <span>Total</span>
-          <strong>L <span id="cart-total">0.00</span></strong>
+        <div class="cart-breakdown">
+          <div class="cart-summary">
+            <span>Subtotal</span>
+            <strong>L <span id="cart-subtotal">0.00</span></strong>
+          </div>
+          <div class="cart-summary">
+            <span>Envío</span>
+            <strong id="cart-shipping">L 0.00</strong>
+          </div>
+          <div class="cart-summary cart-total-row">
+            <span>Total</span>
+            <strong>L <span id="cart-total">0.00</span></strong>
+          </div>
         </div>
 
         <form id="checkout-form" class="checkout-form">
@@ -77,17 +87,25 @@
           <input type="tel" id="cliente_telefono" placeholder="Teléfono / WhatsApp" required />
           <input type="text" id="direccion" placeholder="Dirección exacta de entrega" required />
           <select id="metodo_pago" aria-label="Método de pago">
-            <option value="Contra entrega">Pago contra entrega</option>
-            <option value="Transferencia">Transferencia bancaria</option>
+            <option value="Contra entrega">Pago contra entrega (+ L 50.00 envío)</option>
+            <option value="Transferencia">Transferencia bancaria (Envío GRATIS)</option>
           </select>
-          <input
-            type="text"
-            id="referencia_pago"
-            placeholder="N.º de referencia (obligatorio si es transferencia)"
-          />
+
+          <div id="envio-info" class="shipping-info delivery" aria-live="polite">
+            Envío: L 50.00 en pago contra entrega
+          </div>
+
           <button type="submit" id="checkout-btn" class="btn-wsp">
             Pedir por WhatsApp
           </button>
+
+          <div id="wsp-fallback" class="wsp-fallback hidden">
+            <span>Pedido guardado. Si WhatsApp no abrió:</span>
+            <a id="wsp-fallback-link" href="#" target="_blank" rel="noopener noreferrer">
+              Abrir WhatsApp ahora
+            </a>
+          </div>
+
           <p class="msg">Envíos coordinados por WhatsApp · Cambios sujetos a disponibilidad.</p>
           <p id="checkout-msg" class="msg" aria-live="polite"></p>
         </form>

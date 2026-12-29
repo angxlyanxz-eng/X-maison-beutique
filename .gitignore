@@ -2,3 +2,8 @@
 node_modules/
 .DS_Store
 Thumbs.db
+firebase-debug.log
+firebase-debug.*.log
+*.local
+.env
+.env.*
